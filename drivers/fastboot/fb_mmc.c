@@ -83,6 +83,13 @@ static int do_get_part_info(struct blk_desc **dev_desc, const char *name,
 	/* First try partition names on the default device */
 	*dev_desc = blk_get_dev("mmc", CONFIG_FASTBOOT_FLASH_MMC_DEV);
 	if (*dev_desc) {
+		if (!strncmp(name, "all", strlen("all"))) {
+			info->blksz = (*dev_desc)->blksz;
+			info->size = (*dev_desc)->lba;
+			info->start = 0;
+			return 0;
+		}
+
 		ret = part_get_info_by_name(*dev_desc, name, info);
 		if (ret >= 0)
 			return ret;
