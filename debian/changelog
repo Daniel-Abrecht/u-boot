@@ -1,0 +1,25 @@
+u-boot-imx (2022.04-librem5.1) byzantium; urgency=medium
+
+  * Update to the 2022.04 release 
+
+ -- Angus <angus@midas.akkea.ca>  Tue, 12 Apr 2022 13:28:29 -0700
+
+u-boot-imx (2022.01-librem5.1) byzantium; urgency=medium
+
+  * librem5 changes based on mainline 2022.01
+
+ -- Angus <angus@midas.akkea.ca>  Sat, 05 Feb 2022 10:57:03 -0800
+
+u-boot-imx (2021.07-librem5.1) byzantium; urgency=medium
+
+  * release librem5 changes on mailine u-boot 2021.07
+
+ -- Angus Ainslie <angus@akkea.ca>  Mon, 01 Nov 2021 10:00:52 -0700
+
+u-boot-imx (2019.04~rc1-0.1+librem5.1) amber-phone; urgency=medium
+
+  * Packaging based on Debian's uboot package as
+    of 2020.07~rc4+dfsg-1 by Vagrant Cascadian.
+
+ -- Guido Günther <agx@sigxcpu.org>  Tue, 07 Jul 2020 12:41:19 +0200
+
