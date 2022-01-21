@@ -114,9 +114,6 @@ build-targets: configs/novena-rawsd_defconfig configs/am335x_boneblack_defconfig
 					--remove-section=.note \
 					$$builddir/uboot.elf; \
 				;; \
-			*uboot.imx*) \
-				install -m 644 $$builddir/flash.bin $$builddir/uboot.imx; \
-				;; \
 		esac; \
 		for target in $$targets; do \
 			chmod -x $$builddir/$$target; \
