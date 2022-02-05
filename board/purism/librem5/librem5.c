@@ -413,11 +413,26 @@ int board_init(void)
 			tps65982_clear_dead_battery();
 	}
 
+	gpio_request(VOL_DOWN, "VOL_DOWN");
+	gpio_direction_input(VOL_DOWN);
+
 	return 0;
+}
+
+int vol_down_key_pressed(void)
+{
+	int val;
+
+	val = gpio_get_value(VOL_DOWN);
+	printf("%s : %d\n", __func__, val);
+
+	return !val;
 }
 
 int board_late_init(void)
 {
+	char *str, *boot_str;
+	int len;
 	if (IS_ENABLED(CONFIG_ENV_VARS_UBOOT_RUNTIME_CONFIG)) {
 		u32 rev;
 		char rev_str[3];
@@ -439,6 +454,22 @@ int board_late_init(void)
 	if (is_usb_boot()) {
 		puts("USB Boot\n");
 		env_set("bootcmd", "fastboot 0");
+	}
+
+	if (vol_down_key_pressed()) {
+		puts("run altboot\n");
+		usb_init();
+		boot_str = env_get("bootargs");
+		if(boot_str) {
+			len = strlen(boot_str);
+			str = malloc(len + 16);
+			if(str) {
+				sprintf(str,"%s altboot", boot_str);
+				env_set("bootargs", str);
+				free(str);
+			}
+		}
+		env_set("boot_targets", "usb0 dhcp mmc1 mmc0");
 	}
 
 	return 0;
