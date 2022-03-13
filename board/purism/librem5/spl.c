@@ -32,11 +32,33 @@ DECLARE_GLOBAL_DATA_PTR;
 
 void spl_dram_init(void)
 {
+	volatile u8 *phys_dram = (u8 *)PHYS_SDRAM;
+	int size;
+
 	/* ddr init */
 	if ((get_cpu_rev() & 0xfff) == CHIP_REV_2_1)
 		ddr_init(&dram_timing);
 	else
 		ddr_init(&dram_timing_b0);
+
+	/* ATF is using the first bank so only test past 1GB */
+	phys_dram[0x40000000] = 2;
+	printf("SDRAM val %d\n", phys_dram[0x40000000]);
+	phys_dram[0x80000000] = 3;
+	printf("SDRAM val %d\n", phys_dram[0x80000000]);
+	phys_dram[0xc0000000] = 4;
+	printf("SDRAM val %d\n", phys_dram[0xc0000000]);
+
+	if (phys_dram[0xc0000000] == 4) {
+		gd->ram_size = 0x100000000L;
+		size = 4;
+	} else {
+		gd->ram_size = 0xc0000000;
+		size = 3;
+	}
+
+	printf("%s: LPDDR4 %d GiB\n", __func__, size);
+	writel(size, M4_BOOTROM_BASE_ADDR);
 }
 
 int spl_board_boot_device(enum boot_device boot_dev_spl)
