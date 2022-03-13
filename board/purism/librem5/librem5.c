@@ -33,6 +33,26 @@
 
 DECLARE_GLOBAL_DATA_PTR;
 
+int board_phys_sdram_size(phys_size_t *size)
+{
+	int ddr_size = readl(M4_BOOTROM_BASE_ADDR);
+
+	if (!size)
+		return -EINVAL;
+
+	/* this was initialized in SPL */
+	if (ddr_size == 4) {
+		*size = 0x100000000L;
+	} else if (ddr_size == 3) {
+		*size = 0xc0000000;
+	} else {
+		printf("Unknown DDR type!!!\n");
+		return -EINVAL;
+	}
+
+	return 0;
+}
+
 int board_early_init_f(void)
 {
 	return 0;
