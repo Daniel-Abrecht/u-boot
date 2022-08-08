@@ -387,11 +387,8 @@ int board_init(void)
 	if (IS_ENABLED(CONFIG_USB_DWC3) || IS_ENABLED(CONFIG_USB_XHCI_IMX8M)) {
 		log_debug("%s: initializing USB clk\n", __func__);
 
-		/* init_usb_clk won't enable the second clock if it's a USB boot */
-		if (is_usb_boot()) {
-			clock_enable(CCGR_USB_CTRL2, 1);
-			clock_enable(CCGR_USB_PHY2, 1);
-		}
+		clock_enable(CCGR_USB_CTRL2, 1);
+		clock_enable(CCGR_USB_PHY2, 1);
 
 		printf("Enabling regulator-hub\n");
 		if (!regulator_get_by_devname("regulator-hub", &dev)) {
