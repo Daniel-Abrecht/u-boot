@@ -238,6 +238,33 @@ int init_tps65982(void)
 	return 0;
 }
 
+int max17055_get_soc(void)
+{
+	u8 val[2];
+	int ret;
+	struct udevice *udev, *bus;
+
+	/* Set the i2c bus */
+	ret = uclass_get_device_by_seq(UCLASS_I2C, 3, &bus);
+	if (ret) {
+		log_err("%s: No bus 3\n", __func__);
+		return ret;
+	}
+
+	ret = i2c_get_chip(bus, 0x36, 1, &udev);
+	if (ret) {
+		log_err("%s: setting chip offset failed %d\n", __func__, ret);
+		return ret;
+	}
+
+	ret = dm_i2c_read(udev, 0x06, val, 2);
+	if (ret) {
+		log_err("%s: reading bat SOC failed %d\n", __func__, ret);
+		return ret;
+	}
+	return val[1];
+}
+
 int bq25895_set_iinlim(int current)
 {
 	u8 val, iinlim;
@@ -301,6 +328,52 @@ bool bq25895_battery_present(void)
 		return false;
 
 	return true;
+}
+
+bool bq25895_ext_power_present(void)
+{
+	u8 val;
+	int ret;
+	struct udevice *udev, *bus;
+
+	/* Set the i2c bus */
+	ret = uclass_get_device_by_seq(UCLASS_I2C, 3, &bus);
+	if (ret) {
+		log_err("%s: No bus 3\n", __func__);
+		return ret;
+	}
+
+	ret = i2c_get_chip(bus, 0x6a, 1, &udev);
+	if (ret) {
+		log_err("%s: setting chip offset failed %d\n", __func__, ret);
+		return ret;
+	}
+
+	val = dm_i2c_reg_read(udev, 0x0b);
+
+	return val & 0x04;
+}
+
+int bq25895_enter_ship_mode(void)
+{
+	int ret;
+	struct udevice *udev, *bus;
+
+	/* Set the i2c bus */
+	ret = uclass_get_device_by_seq(UCLASS_I2C, 3, &bus);
+	if (ret) {
+		log_err("%s: No bus 3\n", __func__);
+		return ret;
+	}
+
+	ret = i2c_get_chip(bus, 0x6a, 1, &udev);
+	if (ret) {
+		log_err("%s: setting chip offset failed %d\n", __func__, ret);
+		return ret;
+	}
+
+	dm_i2c_reg_write(udev, 0x09, 0x64);
+	return 0;
 }
 
 /*
@@ -379,10 +452,12 @@ int init_charger_bq25895(void)
 	return 0;
 }
 
+#define SNVS_LPSR_SPO BIT(18)
+
 int board_init(void)
 {
 	struct udevice *dev;
-	int tps_ret;
+	int tps_ret, bat_soc, blink = 0;
 
 	if (IS_ENABLED(CONFIG_USB_DWC3) || IS_ENABLED(CONFIG_USB_XHCI_IMX8M)) {
 		log_debug("%s: initializing USB clk\n", __func__);
@@ -408,6 +483,29 @@ int board_init(void)
 
 		if (bq25895_battery_present())
 			tps65982_clear_dead_battery();
+	}
+
+	gpio_request(LED_G, "LED_G");
+	bat_soc = max17055_get_soc();
+	/* clear power button interrupt */
+	writel(SNVS_LPSR_SPO, SNVS_BASE_ADDR + SNVS_LPSR);
+
+	if (bat_soc >= 0 && bat_soc < 3) {
+		/* stop booting if at critically low battery charge level */
+		while (!bq25895_ext_power_present()) {
+			if (blink >= 5) {
+				bq25895_enter_ship_mode();
+			}
+			gpio_direction_output(LED_G, 0);
+			mdelay(250);
+			gpio_direction_output(LED_G, 1);
+			mdelay(250);
+			blink++;
+			/* force booting to continue on power button press */
+			if (readl(SNVS_BASE_ADDR + SNVS_LPSR) & SNVS_LPSR_SPO) {
+				break;
+			}
+		}
 	}
 
 	gpio_request(VOL_DOWN, "VOL_DOWN");
