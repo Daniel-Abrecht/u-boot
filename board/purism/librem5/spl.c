@@ -278,7 +278,7 @@ void disable_charger_bq25895(void)
 	/* disable ship mode if BATFET_DLY is set */
 	val = i2c_reg_read(0x6a, 0x09);
 	log_debug("REG09 0x%x\n", val);
-	if (val & 0x28) {
+	if ((val & 0x28) == 0x28) {
 		val = val & ~0x28;
 		i2c_reg_write(0x6a, 0x09, val);
 	}
