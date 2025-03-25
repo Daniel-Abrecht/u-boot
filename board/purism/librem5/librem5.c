@@ -205,18 +205,27 @@ int tps65982_get_max_current(void)
 
 		type = TPS_PDO_CONTRACT_TYPE(contract);
 
+		int current = -1;
+
 		switch (type) {
 		case TPS_PDO_CONTRACT_FIXED:
-			return TPS_PDO_FIXED_CONTRACT_MAX_CURRENT(contract);
+			current = TPS_PDO_FIXED_CONTRACT_MAX_CURRENT(contract);
+			break;
 		case TPS_PDO_CONTRACT_BATTERY:
-			return 1000 * TPS_PDO_BAT_CONTRACT_MAX_POWER(contract)
-				/ TPS_PDO_BAT_CONTRACT_MAX_VOLTAGE(contract);
+			current = 1000 * TPS_PDO_BAT_CONTRACT_MAX_POWER(contract)
+				   / TPS_PDO_BAT_CONTRACT_MAX_VOLTAGE(contract);
+			break;
 		case TPS_PDO_CONTRACT_VARIABLE:
-			return TPS_PDO_VAR_CONTRACT_MAX_CURRENT(contract);
+			current = TPS_PDO_VAR_CONTRACT_MAX_CURRENT(contract);
+			break;
 		default:
 			log_debug("Unknown contract type: %d\n", type);
-			return -1;
 		}
+
+		if (current > 3000)
+			return 3000;
+
+		return current;
 	case TPS_TYPEC_PWR_MODE_USB:
 		return 500;
 	default:
